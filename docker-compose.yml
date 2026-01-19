@@ -1,0 +1,38 @@
+services:
+  ocr-vllm:
+    image: ccr-2vdh3abv-pub.cnc.bj.baidubce.com/paddlepaddle/paddlex-genai-vllm-server:latest
+    container_name: ocr-vllm
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    gpus: all
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    command: >
+      paddlex_genai_server
+      --model_name PaddleOCR-VL-0.9B
+      --host 0.0.0.0
+      --port 8080
+      --backend vllm
+  pdf-pipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile.pipeline
+    volumes:
+      - /home/ubuntu:/workspace
+    working_dir: /workspace
+    environment:
+      - OCR_VLLM_BASE_URL=http://ocr-vllm:8080
+      - MODEL=PaddleOCR-VL-0.9B
+      - PDF_PATH=test.pdf
+      - OUT_DIR=output_vllm
+      - DPI=150
+      - MAX_WORKERS=1
+      - MAX_REGIONS=5
+      - LAYOUT_MAX_TOKENS=350
+      - REGION_MAX_TOKENS=1200
+      - REQ_TIMEOUT=180
+      - IMG_FORMAT=jpeg
+      - JPEG_QUALITY=75
+      - RETRIES=2
+    command: bash -lc 'python /workspace/pdf-stack/run_pdf_vllm.py'
